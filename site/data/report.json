@@ -1,0 +1,630 @@
+{
+ "source": "kaggle.com/datasets/faraabbasi/ice-cream-sales-dataset (MIT)",
+ "raw_rows": 20100,
+ "clean_rows": 18973,
+ "features": [
+  "Temperature",
+  "Humidity",
+  "Is_Weekend",
+  "Rain_Code"
+ ],
+ "target": "Sales_Revenue",
+ "levels": [
+  "Low",
+  "Medium",
+  "High"
+ ],
+ "rain_order": [
+  "None",
+  "Light",
+  "Moderate",
+  "Heavy",
+  "Extreme"
+ ],
+ "split": {
+  "test_size": 0.2,
+  "random_state": 42,
+  "train": 15178,
+  "test": 3795
+ },
+ "steps": [
+  {
+   "id": "load",
+   "title": "Yuklash va 'None' tuzog'i",
+   "detail": "pandas odatiy holatda 'None' matnini NaN deb o'qiydi. Aslida bu 'yomg'ir yo'q' degani. keep_default_na=False bilan o'qib, uni kategoriya sifatida saqlaymiz.",
+   "naive_rain_nan": 11414,
+   "real_rain_nan": 0,
+   "after": {
+    "rows": 20100,
+    "nan": {
+     "Temperature": 391,
+     "Humidity": 399,
+     "Is_Weekend": 0,
+     "Rainfall_Intensity": 0,
+     "Sales_Revenue": 179
+    },
+    "duplicates": 99
+   }
+  },
+  {
+   "id": "types",
+   "title": "Aralash tiplarni tuzatish",
+   "detail": "Rainfall_Intensity ustunida '25.5mm' kabi sonli yozuvlar bor. Ularni meteorologik shkala bo'yicha kategoriyaga aylantiramiz: <2.5 Light, 2.5–10 Moderate, 10–50 Heavy, ≥50 Extreme.",
+   "fixed": 1005,
+   "examples": [
+    "46.6mm",
+    "43.8mm",
+    "1.0mm",
+    "22.4mm",
+    "29.8mm",
+    "5.2mm"
+   ],
+   "mapped": {
+    "Heavy": 825,
+    "Moderate": 136,
+    "Light": 44
+   },
+   "after": {
+    "rows": 20100,
+    "nan": {
+     "Temperature": 391,
+     "Humidity": 399,
+     "Is_Weekend": 0,
+     "Rainfall_Intensity": 0,
+     "Sales_Revenue": 179
+    },
+    "duplicates": 99
+   }
+  },
+  {
+   "id": "dups",
+   "title": "Dublikatlarni o'chirish",
+   "detail": "Bir xil qatorlar modelni bitta kunga ortiqcha 'ishontiradi'. drop_duplicates() bilan o'chiramiz.",
+   "removed": 99,
+   "after": {
+    "rows": 20001,
+    "nan": {
+     "Temperature": 388,
+     "Humidity": 399,
+     "Is_Weekend": 0,
+     "Rainfall_Intensity": 0,
+     "Sales_Revenue": 178
+    },
+    "duplicates": 0
+   }
+  },
+  {
+   "id": "nan",
+   "title": "Bo'sh qiymatlar (NaN)",
+   "detail": "Target (Sales_Revenue) bo'sh bo'lsa, uni to'ldirib bo'lmaydi — o'chiramiz. Temperature va Humidity boshqa ustunlar bilan bog'liq emas, median bilan to'ldirish soxta qiymat yaratadi. NaN qatorlar ~5%, shuning uchun ularni o'chirish eng toza yo'l.",
+   "nan_before": {
+    "Temperature": 388,
+    "Humidity": 399,
+    "Is_Weekend": 0,
+    "Rainfall_Intensity": 0,
+    "Sales_Revenue": 178
+   },
+   "removed": 956,
+   "after": {
+    "rows": 19045,
+    "nan": {
+     "Temperature": 0,
+     "Humidity": 0,
+     "Is_Weekend": 0,
+     "Rainfall_Intensity": 0,
+     "Sales_Revenue": 0
+    },
+    "duplicates": 0
+   }
+  },
+  {
+   "id": "outliers",
+   "title": "Outlierlar",
+   "detail": "Temperature: dataset tavsifi bo'yicha qiymat −5…45°C oralig'ida bo'lishi kerak, tashqaridagilar sensor xatosi. Sales_Revenue: Tukey 'far-out' qoidasi (Q3 + 3·IQR). Humidity'da IQR ba'zi qiymatlarni belgilaydi, lekin ular 20–100% fizik chegarada, ya'ni haqiqiy qiymatlar, shuning uchun qoldiramiz.",
+   "temp_removed": 19,
+   "sales_removed": 53,
+   "sales_fence": [
+    -600.82,
+    2267.06
+   ],
+   "sales_examples": [
+    9760.2,
+    17966.9,
+    13974.7,
+    19000.6,
+    10501.3,
+    13989.9,
+    10992.7,
+    15562.5
+   ],
+   "humidity_iqr_flagged_kept": 20,
+   "after": {
+    "rows": 18973,
+    "nan": {
+     "Temperature": 0,
+     "Humidity": 0,
+     "Is_Weekend": 0,
+     "Rainfall_Intensity": 0,
+     "Sales_Revenue": 0
+    },
+    "duplicates": 0
+   }
+  },
+  {
+   "id": "encode",
+   "title": "Encoding va yangi ustunlar",
+   "detail": "Rainfall_Intensity tartibli kategoriya: None=0, Light=1, Moderate=2, Heavy=3, Extreme=4 (Rain_Code). Klassifikatsiya uchun Sales_Level yaratamiz: tushum tertillar bo'yicha Low / Medium / High.",
+   "rain_map": {
+    "None": 0,
+    "Light": 1,
+    "Moderate": 2,
+    "Heavy": 3,
+    "Extreme": 4
+   },
+   "level_cuts": [
+    672.45,
+    933.92
+   ],
+   "after": {
+    "rows": 18973,
+    "nan": {
+     "Temperature": 0,
+     "Humidity": 0,
+     "Is_Weekend": 0,
+     "Rainfall_Intensity": 0,
+     "Sales_Revenue": 0,
+     "Rain_Code": 0,
+     "Sales_Level": 0
+    },
+    "duplicates": 0
+   }
+  },
+  {
+   "id": "validate",
+   "title": "Yakuniy tekshiruv",
+   "checks": {
+    "no_nan": true,
+    "no_duplicates": true,
+    "temperature_range": true,
+    "humidity_range": true,
+    "weekend_binary": true,
+    "rain_valid": true,
+    "sales_positive": true,
+    "sales_in_fence": true
+   },
+   "after": {
+    "rows": 18973,
+    "nan": {
+     "Temperature": 0,
+     "Humidity": 0,
+     "Is_Weekend": 0,
+     "Rainfall_Intensity": 0,
+     "Sales_Revenue": 0,
+     "Rain_Code": 0,
+     "Sales_Level": 0
+    },
+    "duplicates": 0
+   }
+  }
+ ],
+ "sklearn": {
+  "regression": {
+   "Linear Regression": {
+    "MAE": 208.1766,
+    "MSE": 63705.323,
+    "RMSE": 252.3991,
+    "R2": 0.3495,
+    "fit_seconds": 0.039
+   },
+   "Polynomial Regression (deg 3)": {
+    "MAE": 43.0361,
+    "MSE": 3031.7092,
+    "RMSE": 55.061,
+    "R2": 0.969,
+    "fit_seconds": 0.036
+   },
+   "Decision Tree": {
+    "MAE": 54.7188,
+    "MSE": 5049.1731,
+    "RMSE": 71.0575,
+    "R2": 0.9484,
+    "fit_seconds": 0.036
+   },
+   "KNN": {
+    "MAE": 50.4727,
+    "MSE": 4752.5245,
+    "RMSE": 68.9386,
+    "R2": 0.9515,
+    "fit_seconds": 0.014
+   },
+   "Random Forest": {
+    "MAE": 46.548,
+    "MSE": 3598.6066,
+    "RMSE": 59.9884,
+    "R2": 0.9633,
+    "fit_seconds": 0.268
+   }
+  },
+  "poly_curve": [
+   {
+    "degree": 1,
+    "train_RMSE": 250.2475,
+    "test_RMSE": 252.3991
+   },
+   {
+    "degree": 2,
+    "train_RMSE": 53.9648,
+    "test_RMSE": 55.0715
+   },
+   {
+    "degree": 3,
+    "train_RMSE": 53.9442,
+    "test_RMSE": 55.061
+   },
+   {
+    "degree": 4,
+    "train_RMSE": 53.8403,
+    "test_RMSE": 54.8826
+   },
+   {
+    "degree": 5,
+    "train_RMSE": 53.7673,
+    "test_RMSE": 54.9237
+   },
+   {
+    "degree": 6,
+    "train_RMSE": 53.6569,
+    "test_RMSE": 55.1696
+   }
+  ],
+  "classification": {
+   "Decision Tree": {
+    "Accuracy": 0.8667,
+    "Precision": 0.8658,
+    "Recall": 0.8657,
+    "F1": 0.8656,
+    "confusion": [
+     [
+      1159,
+      147,
+      1
+     ],
+     [
+      186,
+      959,
+      83
+     ],
+     [
+      1,
+      88,
+      1171
+     ]
+    ]
+   },
+   "KNN": {
+    "Accuracy": 0.8717,
+    "Precision": 0.8718,
+    "Recall": 0.8711,
+    "F1": 0.8714,
+    "confusion": [
+     [
+      1150,
+      156,
+      1
+     ],
+     [
+      149,
+      999,
+      80
+     ],
+     [
+      0,
+      101,
+      1159
+     ]
+    ]
+   },
+   "Random Forest": {
+    "Accuracy": 0.8819,
+    "Precision": 0.8818,
+    "Recall": 0.8812,
+    "F1": 0.8815,
+    "confusion": [
+     [
+      1173,
+      133,
+      1
+     ],
+     [
+      161,
+      1003,
+      64
+     ],
+     [
+      0,
+      89,
+      1171
+     ]
+    ]
+   }
+  },
+  "importance": {
+   "Temperature": 0.8324,
+   "Humidity": 0.1012,
+   "Is_Weekend": 0.028,
+   "Rain_Code": 0.0383
+  },
+  "cv": {
+   "Decision Tree": {
+    "folds": [
+     0.873,
+     0.8627,
+     0.8656,
+     0.8577,
+     0.8637
+    ],
+    "mean": 0.8645,
+    "std": 0.005
+   },
+   "KNN": {
+    "folds": [
+     0.8711,
+     0.8746,
+     0.8667,
+     0.8635,
+     0.8669
+    ],
+    "mean": 0.8685,
+    "std": 0.0039
+   },
+   "Random Forest": {
+    "folds": [
+     0.8798,
+     0.8835,
+     0.8751,
+     0.8748,
+     0.8811
+    ],
+    "mean": 0.8789,
+    "std": 0.0034
+   },
+   "Polynomial Regression (deg 3) RMSE": {
+    "folds": [
+     55.061,
+     52.6763,
+     54.9294,
+     54.6313,
+     53.954
+    ],
+    "mean": 54.2504,
+    "std": 0.8751
+   }
+  },
+  "search": {
+   "grid": {
+    "best_params": {
+     "max_depth": 10,
+     "min_samples_leaf": 20
+    },
+    "best_cv": 0.867,
+    "test": 0.8661,
+    "fits": 150,
+    "seconds": 1.985,
+    "table": [
+     {
+      "max_depth": 2,
+      "min_samples_leaf": 1,
+      "score": 0.6994
+     },
+     {
+      "max_depth": 2,
+      "min_samples_leaf": 5,
+      "score": 0.6994
+     },
+     {
+      "max_depth": 2,
+      "min_samples_leaf": 10,
+      "score": 0.6994
+     },
+     {
+      "max_depth": 2,
+      "min_samples_leaf": 20,
+      "score": 0.6994
+     },
+     {
+      "max_depth": 2,
+      "min_samples_leaf": 50,
+      "score": 0.6994
+     },
+     {
+      "max_depth": 4,
+      "min_samples_leaf": 1,
+      "score": 0.8207
+     },
+     {
+      "max_depth": 4,
+      "min_samples_leaf": 5,
+      "score": 0.8207
+     },
+     {
+      "max_depth": 4,
+      "min_samples_leaf": 10,
+      "score": 0.8209
+     },
+     {
+      "max_depth": 4,
+      "min_samples_leaf": 20,
+      "score": 0.8209
+     },
+     {
+      "max_depth": 4,
+      "min_samples_leaf": 50,
+      "score": 0.8213
+     },
+     {
+      "max_depth": 6,
+      "min_samples_leaf": 1,
+      "score": 0.8504
+     },
+     {
+      "max_depth": 6,
+      "min_samples_leaf": 5,
+      "score": 0.8505
+     },
+     {
+      "max_depth": 6,
+      "min_samples_leaf": 10,
+      "score": 0.8497
+     },
+     {
+      "max_depth": 6,
+      "min_samples_leaf": 20,
+      "score": 0.8495
+     },
+     {
+      "max_depth": 6,
+      "min_samples_leaf": 50,
+      "score": 0.8442
+     },
+     {
+      "max_depth": 8,
+      "min_samples_leaf": 1,
+      "score": 0.8632
+     },
+     {
+      "max_depth": 8,
+      "min_samples_leaf": 5,
+      "score": 0.8641
+     },
+     {
+      "max_depth": 8,
+      "min_samples_leaf": 10,
+      "score": 0.8623
+     },
+     {
+      "max_depth": 8,
+      "min_samples_leaf": 20,
+      "score": 0.862
+     },
+     {
+      "max_depth": 8,
+      "min_samples_leaf": 50,
+      "score": 0.8519
+     },
+     {
+      "max_depth": 10,
+      "min_samples_leaf": 1,
+      "score": 0.8609
+     },
+     {
+      "max_depth": 10,
+      "min_samples_leaf": 5,
+      "score": 0.8653
+     },
+     {
+      "max_depth": 10,
+      "min_samples_leaf": 10,
+      "score": 0.8664
+     },
+     {
+      "max_depth": 10,
+      "min_samples_leaf": 20,
+      "score": 0.867
+     },
+     {
+      "max_depth": 10,
+      "min_samples_leaf": 50,
+      "score": 0.8567
+     },
+     {
+      "max_depth": 12,
+      "min_samples_leaf": 1,
+      "score": 0.8533
+     },
+     {
+      "max_depth": 12,
+      "min_samples_leaf": 5,
+      "score": 0.8599
+     },
+     {
+      "max_depth": 12,
+      "min_samples_leaf": 10,
+      "score": 0.8631
+     },
+     {
+      "max_depth": 12,
+      "min_samples_leaf": 20,
+      "score": 0.8653
+     },
+     {
+      "max_depth": 12,
+      "min_samples_leaf": 50,
+      "score": 0.8562
+     }
+    ]
+   },
+   "random": {
+    "best_params": {
+     "min_samples_leaf": 19,
+     "max_depth": 9
+    },
+    "best_cv": 0.867,
+    "test": 0.8667,
+    "fits": 50,
+    "seconds": 0.326,
+    "table": [
+     {
+      "min_samples_leaf": 46,
+      "max_depth": 5,
+      "score": 0.8357
+     },
+     {
+      "min_samples_leaf": 30,
+      "max_depth": 3,
+      "score": 0.8181
+     },
+     {
+      "min_samples_leaf": 31,
+      "max_depth": 11,
+      "score": 0.8626
+     },
+     {
+      "min_samples_leaf": 10,
+      "max_depth": 4,
+      "score": 0.8209
+     },
+     {
+      "min_samples_leaf": 23,
+      "max_depth": 12,
+      "score": 0.8634
+     },
+     {
+      "min_samples_leaf": 33,
+      "max_depth": 12,
+      "score": 0.8621
+     },
+     {
+      "min_samples_leaf": 35,
+      "max_depth": 3,
+      "score": 0.8181
+     },
+     {
+      "min_samples_leaf": 19,
+      "max_depth": 9,
+      "score": 0.867
+     },
+     {
+      "min_samples_leaf": 33,
+      "max_depth": 4,
+      "score": 0.8215
+     },
+     {
+      "min_samples_leaf": 15,
+      "max_depth": 9,
+      "score": 0.8662
+     }
+    ]
+   }
+  }
+ }
+}

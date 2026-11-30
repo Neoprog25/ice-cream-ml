@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muzqaymoq Do'koni 3D</title>
+<meta name="description" content="Ice Cream Sales dataseti asosidagi 3D o'yin: Data Cleaning, Regression, Classification va Hyperparameter tuning.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏪</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<style>
+  html, body { height: 100%; overflow: hidden; background: #9fd0f5; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud { position: fixed; z-index: 10; }
+  .topbar-g { top: 12px; left: 12px; right: 12px; display: flex; gap: 8px; align-items: center; pointer-events: none; flex-wrap: wrap; }
+  .topbar-g > * { pointer-events: auto; }
+  .pill { background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; font-weight: 800; box-shadow: var(--shadow); display: inline-flex; gap: 6px; align-items: center; }
+  .pill.mission { background: var(--accent); color: #fff; border: 0; }
+  .spacer { flex: 1; }
+  .panel { right: 12px; top: 64px; width: min(400px, calc(100vw - 24px)); max-height: calc(100vh - 80px); overflow-y: auto; background: color-mix(in srgb, var(--surface) 95%, transparent); backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: 18px; padding: 18px; box-shadow: var(--shadow); }
+  .panel h2 { font-size: 1.25rem; }
+  .panel .btns { display: grid; gap: 8px; margin-top: 12px; }
+  .panel .btns.two { grid-template-columns: 1fr 1fr; }
+  .panel .btns.three { grid-template-columns: 1fr 1fr 1fr; }
+  .panel button { justify-content: center; }
+  .weather { left: 12px; top: 64px; width: 230px; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; box-shadow: var(--shadow); display: none; }
+  .weather .big { font-size: 2rem; font-weight: 900; line-height: 1.1; }
+  .weather div { display: flex; justify-content: space-between; font-weight: 700; font-size: .9rem; }
+  .rowcard { background: var(--surface-2); border-radius: 12px; padding: 10px 12px; font-family: var(--mono); font-size: .85rem; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
+  .rowcard .bad { color: var(--bad); font-weight: 800; }
+  .hist { font-size: .78rem; color: var(--muted); font-family: var(--mono); }
+  .start { inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 70% 20%, rgba(255, 210, 154, .5), transparent 50%), linear-gradient(160deg, rgba(226, 82, 127, .82), rgba(42, 167, 132, .82)); z-index: 30; padding: 16px; }
+  .start .box { background: var(--surface); border-radius: 24px; padding: 28px; width: min(640px, 100%); box-shadow: var(--shadow); max-height: calc(100vh - 32px); overflow-y: auto; }
+  .start h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); font-weight: 900; }
+  .mlist { display: grid; gap: 8px; margin: 14px 0; }
+  .mlist button { justify-content: flex-start; text-align: left; padding: 10px 12px; }
+  .mlist .e { font-size: 22px; }
+  .loading { font-weight: 800; color: var(--ink-2); }
+  .float { position: fixed; z-index: 20; pointer-events: none; font-weight: 900; font-size: 1.4rem; text-shadow: 0 2px 6px rgba(0, 0, 0, .25); color: #fff; }
+  table.mini { font-size: .8rem; }
+  table.mini td, table.mini th { padding: 4px 6px; }
+  .robot-pick button { justify-content: space-between; }
+  .back { position: fixed; left: 12px; bottom: 12px; z-index: 10; }
+  .help { position: fixed; left: 12px; bottom: 56px; z-index: 10; font-size: .78rem; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.5); font-weight: 700; }
+  .cmgrid { display: grid; grid-template-columns: 60px repeat(3, 1fr); gap: 3px; font-size: .78rem; text-align: center; }
+  .cmgrid div { padding: 6px 2px; border-radius: 6px; background: var(--surface-2); font-weight: 800; }
+  .cmgrid .h { background: none; color: var(--muted); }
+  .cmgrid .d { background: color-mix(in srgb, var(--accent-2) 30%, transparent); }
+  @media (max-width: 700px) { .panel { top: auto; bottom: 12px; max-height: 50vh; } .weather { top: 56px; width: auto; right: 12px; } .weather .big { font-size: 1.4rem; } .help { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud topbar-g">
+  <span class="pill mission" id="hudMission">🏪 Muzqaymoq do'koni</span>
+  <span class="pill" id="hudDay" style="display:none"></span>
+  <span class="spacer"></span>
+  <span class="pill">🪙 <span id="hudCoins">0</span></span>
+  <span class="pill">⭐ <span id="hudScore">0</span></span>
+  <button class="pill" id="soundBtn" title="Mavzu" style="cursor:pointer">🌓</button>
+</div>
+<div class="hud weather" id="weather"></div>
+<div class="hud panel" id="panel" style="display:none"></div>
+<a class="btn btn-sm back" href="index.html#game">← Saytga qaytish</a>
+<div class="help">🖱 Sichqoncha bilan aylantiring · g'ildirak bilan yaqinlashtiring</div>
+<div class="hud start" id="start">
+  <div class="box">
+    <div class="kicker">Ice Cream ML Lab · 3D</div>
+    <h1>🏪 Muzqaymoq Do'koni</h1>
+    <p>Siz yangi muzqaymoq do'koni egasisiz. Har kuni ob-havo boshqacha, xaridorlar soni ham. Data va Machine Learning yordamida eng ko'p foyda qiling! Barcha kunlar <b>haqiqiy dataset</b>dan olingan.</p>
+    <div class="loading" id="loading"><span class="spinner"></span> Dataset yuklanmoqda va ML modellar o'qitilmoqda…</div>
+    <div id="menu" style="display:none">
+      <button class="btn-primary" id="playAll" style="width:100%;justify-content:center;font-size:1.1rem;padding:12px">▶ Boshlash (5 ta missiya ketma-ket)</button>
+      <div class="small muted mt">yoki missiyani tanlang:</div>
+      <div class="mlist" id="mlist"></div>
+    </div>
+  </div>
+</div>
+<script src="js/ml.js"></script>
+<script type="module" src="js/game.js"></script>
+</body>
+</html>

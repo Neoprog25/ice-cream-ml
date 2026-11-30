@@ -1,0 +1,4 @@
+__pycache__/
+*.zip
+.claude/
+data_raw/

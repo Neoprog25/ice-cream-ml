@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ice Cream ML Lab</title>
+<meta name="description" content="Ice Cream Sales dataset: Data Cleaning, Regression, Classification, Cross-Validation, GridSearch va 3D o'yin.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍦</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><div class="logo">🍦</div><div>Ice Cream<br><span class="muted small">ML Lab</span></div></div>
+    <nav class="nav" id="nav">
+      <a href="#home" data-page="home"><span class="ic">🏠</span>Bosh sahifa</a>
+      <div class="nav-sep">Data</div>
+      <a href="#eda" data-page="eda"><span class="ic">📊</span>Dataset (EDA)<span class="step">1</span></a>
+      <a href="#clean" data-page="clean"><span class="ic">🧹</span>Data Cleaning<span class="step">2</span></a>
+      <a href="#play" data-page="play"><span class="ic">✏️</span>Dataset muharriri<span class="step">3</span></a>
+      <div class="nav-sep">Modellar</div>
+      <a href="#regression" data-page="regression"><span class="ic">📈</span>Regression<span class="step">4</span></a>
+      <a href="#classification" data-page="classification"><span class="ic">🎯</span>Classification<span class="step">5</span></a>
+      <a href="#cv" data-page="cv"><span class="ic">🔁</span>Cross-Validation<span class="step">6</span></a>
+      <a href="#tuning" data-page="tuning"><span class="ic">🎛️</span>Grid / Random Search<span class="step">7</span></a>
+      <a href="#leaderboard" data-page="leaderboard"><span class="ic">🏆</span>Natijalar<span class="step">8</span></a>
+      <a href="#predict" data-page="predict"><span class="ic">🔮</span>Bashorat<span class="step">9</span></a>
+      <div class="nav-sep">O'yin</div>
+      <a href="#game" data-page="game" class="game"><span class="ic">🎮</span>3D Muzqaymoq do'koni</a>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <button class="menu-btn btn-sm" id="menuBtn" aria-label="Menyu">☰</button>
+      <div class="title" id="pageTitle">Bosh sahifa</div>
+      <div class="spacer"></div>
+      <span class="badge ok" id="dsBadge"><span class="dot"></span>Yuklanmoqda…</span>
+      <button class="btn-sm" id="themeBtn" title="Mavzu">🌓</button>
+    </div>
+
+    <!-- ============ HOME ============ -->
+    <section class="page" id="page-home">
+      <div class="hero">
+        <div class="kicker">Machine Learning · Uy vazifasi</div>
+        <h1>Muzqaymoq savdosini sun'iy intellekt bilan bashorat qilamiz</h1>
+        <p>Kaggle'dagi <b>Ice Cream Sales</b> dataseti: ob-havo (harorat, namlik, yomg'ir, dam olish kuni) va kunlik tushum. Datani tozalaymiz, 5 ta regressiya va 3 ta klassifikatsiya modelini o'qitamiz, baholaymiz, sozlaymiz. Oxirida 3D o'yinda hammasini o'ynab o'rganamiz.</p>
+        <div class="row mt"><a class="btn btn-primary" href="#clean">🧹 Tozalashdan boshlash</a><a class="btn" href="#game">🎮 3D o'yin</a></div>
+        <div class="cones"><span>🍦</span><span>🍨</span></div>
+      </div>
+      <div class="grid g4 mt" id="homeKpis"></div>
+      <div class="card mt">
+        <h3>ML pipeline</h3>
+        <div class="flow" id="homeFlow">
+          <div class="node">📥 Xom data</div><div class="arrow">→</div>
+          <div class="node">🧹 Tozalash</div><div class="arrow">→</div>
+          <div class="node">✂️ Train / Test</div><div class="arrow">→</div>
+          <div class="node">🤖 O'qitish</div><div class="arrow">→</div>
+          <div class="node">📏 Baholash</div><div class="arrow">→</div>
+          <div class="node">🎛️ Sozlash</div><div class="arrow">→</div>
+          <div class="node">🔮 Bashorat</div>
+        </div>
+      </div>
+      <div class="grid g3 mt" id="homeTiles"></div>
+    </section>
+
+    <!-- ============ EDA ============ -->
+    <section class="page" id="page-eda">
+      <div class="page-head"><div><div class="kicker">1-qadam</div><h2>Dataset bilan tanishuv (EDA)</h2>
+        <p>Exploratory Data Analysis: ustunlar, taqsimotlar va bog'liqliklar. Grafiklar joriy (muharrirda o'zgartirilgan bo'lsa, o'zgargan) datadan chiziladi.</p></div></div>
+      <div class="grid g4" id="edaKpis"></div>
+      <div class="card mt">
+        <h3>Ustunlar</h3>
+        <div class="table-wrap" style="max-height:none"><table id="edaCols"></table></div>
+      </div>
+      <div class="grid g2 mt">
+        <div class="card"><div class="row between"><h3>Taqsimot (histogramma)</h3>
+          <select id="edaHistCol"><option>Sales_Revenue</option><option>Temperature</option><option>Humidity</option></select></div>
+          <div class="chart" id="edaHist"></div></div>
+        <div class="card"><h3>Harorat va tushum</h3><div class="sub">Sovuq va issiq kunlarda tushum yuqori: bog'liqlik U shaklida, chiziqli emas. Shuning uchun Polynomial Regression kerak bo'ladi.</div>
+          <div class="chart" id="edaScatter"></div></div>
+        <div class="card"><h3>Yomg'ir va tushum</h3><div class="sub">Yomg'ir kuchaygan sari sotuv kamayadi</div><div class="chart" id="edaBox"></div></div>
+        <div class="card"><h3>Korrelyatsiya matritsasi</h3><div class="sub">Pearson r: −1 … +1</div><div class="chart" id="edaCorr"></div></div>
+      </div>
+      <div class="card mt"><h3>Dastlabki 12 qator</h3><div class="table-wrap"><table id="edaHead"></table></div></div>
+    </section>
+
+    <!-- ============ CLEAN ============ -->
+    <section class="page" id="page-clean">
+      <div class="page-head"><div><div class="kicker">2-qadam</div><h2>Data Cleaning</h2>
+        <p>Xom datasetda bo'sh qiymatlar, dublikatlar, outlierlar va aralash tiplar bor. Har qadamni bosib ko'ring yoki “Tozalashni boshlash” tugmasi bilan butun jarayonni animatsiyada kuzating.</p></div>
+        <div class="row"><button class="btn-primary" id="cleanPlay">▶ Tozalashni boshlash</button><button id="cleanReset">↺</button></div></div>
+      <div class="grid" style="grid-template-columns: 320px 1fr; align-items:start" id="cleanLayout">
+        <div>
+          <div class="card" style="text-align:center">
+            <div class="muted small">Qatorlar soni</div>
+            <div class="counter-big" id="cleanCounter">20 100</div>
+            <div class="bar"><i id="cleanBar" style="width:100%"></i></div>
+            <div class="small muted" id="cleanCounterSub">Xom dataset</div>
+          </div>
+          <div class="timeline mt" id="cleanTimeline"></div>
+        </div>
+        <div class="card" id="cleanDetail" style="min-height:520px"></div>
+      </div>
+      <div class="grid g2 mt">
+        <div class="card"><h3>✅ 100% toza: yakuniy tekshiruv</h3><ul class="checklist" id="cleanChecks"></ul></div>
+        <div class="card"><h3>🐍 Python va 🟨 JavaScript mosligi</h3><div class="sub">Tozalash Python (pandas) skriptida bajarildi. Brauzer xom CSV'ni JS'da qaytadan tozalab, natijani solishtiradi.</div><div id="cleanVerify"><button id="cleanVerifyBtn">Tekshirish</button></div></div>
+      </div>
+    </section>
+
+    <!-- ============ PLAYGROUND ============ -->
+    <section class="page" id="page-play">
+      <div class="page-head"><div><div class="kicker">3-qadam</div><h2>Dataset muharriri</h2>
+        <p>Datani qo'lda o'zgartiring: katakni ikki marta bosing va tahrirlang. 🎲 Random tugmalari qiymatlarni avtomatik almashtiradi. Har qanday qiymat tekshiriladi, shuning uchun data doim toza qoladi. Keyin modellarni qayta o'qitib, natija qanday o'zgarishini ko'ring.</p></div>
+        <div class="row"><button id="undoBtn" title="Ctrl+Z">↶ Undo</button><button id="redoBtn" title="Ctrl+Y">↷ Redo</button><button id="resetBtn">⟲ Asl holat</button></div></div>
+      <div class="grid g4" id="playKpis"></div>
+      <div class="grid mt" style="grid-template-columns: 1fr 340px; align-items:start" id="playLayout">
+        <div class="card">
+          <div class="row between">
+            <div class="row">
+              <input type="search" id="playSearch" placeholder="🔍 Qidirish (masalan: Heavy, 25.3)">
+              <select id="playRain"><option value="">Yomg'ir: hammasi</option></select>
+              <select id="playWeekend"><option value="">Kun: hammasi</option><option value="1">Dam olish</option><option value="0">Ish kuni</option></select>
+              <label class="row small"><input type="checkbox" id="playChangedOnly"> Faqat o'zgarganlar</label>
+            </div>
+            <div class="row small muted" id="playCount"></div>
+          </div>
+          <div class="row mt">
+            <button class="btn-sm" id="selPage">☑ Sahifani tanlash</button>
+            <button class="btn-sm" id="selNone">☐ Tanlovni bekor qilish</button>
+            <button class="btn-sm" id="delSel">🗑 Tanlanganlarni o'chirish</button>
+            <span class="small muted" id="selInfo">0 ta tanlangan</span>
+          </div>
+          <div class="table-wrap mt"><table id="playTable"></table></div>
+          <div class="row between mt"><div class="pager"><button class="btn-sm" id="pgPrev">←</button><span id="pgInfo" class="small"></span><button class="btn-sm" id="pgNext">→</button></div>
+            <div class="row"><button class="btn-sm" id="dlCsv">⬇ CSV yuklab olish</button><label class="btn btn-sm">⬆ CSV yuklash<input type="file" id="upCsv" accept=".csv" hidden></label></div></div>
+        </div>
+        <div class="grid" style="gap:16px">
+          <div class="card">
+            <h3>🎲 Random funksiyalar</h3>
+            <div class="sub">Faqat haqiqiy chegaradagi qiymatlar ishlatiladi</div>
+            <label class="ctl">Nechta qator <output id="rndNOut">10</output><input type="range" id="rndN" min="1" max="500" value="10"></label>
+            <div class="row small mt" id="rndCols"></div>
+            <label class="ctl mt">Sales_Revenue qanday hisoblanadi?
+              <select id="rndSales"><option value="model">Model formulasi bo'yicha (real)</option><option value="random">To'liq tasodifiy</option></select></label>
+            <div class="grid mt" style="gap:8px">
+              <button class="btn-random" id="rndRows">🎲 Random qatorlarni o'zgartirish</button>
+              <button class="btn-random" id="rndSel">🎲 Tanlanganlarni o'zgartirish</button>
+              <button class="btn-random" id="rndAdd">🎲 Random yangi kunlar qo'shish</button>
+              <button class="btn-random" id="rndDel">🎲 Random qatorlarni o'chirish</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>🧮 Ommaviy o'zgartirish</h3>
+            <div class="sub">Filtrlangan (ko'rinib turgan) barcha qatorlarga qo'llanadi</div>
+            <div class="row"><select id="bulkCol"><option>Temperature</option><option>Humidity</option><option>Sales_Revenue</option><option>Rainfall_Intensity</option><option>Is_Weekend</option></select>
+              <select id="bulkOp"><option value="add">+ qo'shish</option><option value="mul">× ko'paytirish</option><option value="set">= belgilash</option></select></div>
+            <div class="row mt"><input type="text" id="bulkVal" value="5" style="width:110px"><button class="btn-mint" id="bulkGo">Qo'llash</button></div>
+          </div>
+          <div class="card">
+            <h3>➕ Yangi qator</h3>
+            <div class="grid g2" style="gap:8px" id="addForm"></div>
+            <button class="btn-mint mt" id="addGo">Qo'shish</button>
+          </div>
+          <div class="card">
+            <h3>📉 Jonli statistika</h3>
+            <div class="chart sm" id="playChart"></div>
+            <button class="btn-primary mt" id="retrainBtn" style="width:100%">🤖 Modellarni qayta o'qitish</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ REGRESSION ============ -->
+    <section class="page" id="page-regression">
+      <div class="page-head"><div><div class="kicker">4-qadam · Regression</div><h2>Tushumni (Sales_Revenue) bashorat qilish</h2>
+        <p>5 ta model bir xil train/test bo'linishida o'qitiladi. Natijalar MAE, MSE, RMSE va R² bilan baholanadi.</p></div>
+        <button class="btn-primary" id="regRun">▶ O'qitish</button></div>
+      <div class="card">
+        <div class="row">
+          <label class="ctl">Test ulushi <output id="regTestOut">20%</output><input type="range" id="regTest" min="10" max="40" value="20"></label>
+          <label class="ctl">Polynomial degree <output id="regDegOut">3</output><input type="range" id="regDeg" min="1" max="6" value="3"></label>
+          <label class="ctl">KNN: k <output id="regKOut">15</output><input type="range" id="regK" min="1" max="50" value="15"></label>
+          <label class="ctl">Tree max_depth <output id="regDepthOut">8</output><input type="range" id="regDepth" min="1" max="20" value="8"></label>
+          <label class="ctl">RF daraxtlar <output id="regTreesOut">30</output><input type="range" id="regTrees" min="5" max="100" step="5" value="30"></label>
+          <label class="ctl">Random seed <output id="regSeedOut">42</output><div class="row"><input type="number" id="regSeed" value="42" style="width:90px"><button class="btn-sm btn-random" id="regSeedRnd">🎲</button></div></label>
+        </div>
+      </div>
+      <div class="grid g5 mt" id="regCards"></div>
+      <div class="grid g2 mt">
+        <div class="card span2"><h3>Modellar egri chizig'i</h3><div class="sub" id="regCurveSub">Harorat o'zgarganda har bir model qancha tushum bashorat qiladi (namlik = median, ish kuni, yomg'irsiz). Nuqtalar: haqiqiy kunlar.</div><div class="chart lg" id="regCurve"></div></div>
+        <div class="card"><h3>Metrikalar taqqoslash</h3><div class="row"><div class="seg" id="regMetricSeg"><button class="on" data-m="RMSE">RMSE</button><button data-m="MAE">MAE</button><button data-m="MSE">MSE</button><button data-m="R2">R²</button></div></div><div class="chart" id="regBars"></div></div>
+        <div class="card"><div class="row between"><h3>Bashorat va haqiqiy qiymat</h3><select id="regPvaModel"></select></div><div class="sub">Ideal model: hamma nuqtalar diagonal chiziqda</div><div class="chart" id="regPva"></div></div>
+        <div class="card"><h3>Polynomial degree: underfit → overfit</h3><div class="sub">Degree oshgan sari train xatosi kamayadi. Test xatosi esa bir nuqtadan keyin o'smaydi yoki o'sadi.</div><div class="chart" id="regPoly"></div>
+          <label class="ctl mt">Animatsiya: degree <output id="regPolyAnimOut">1</output><input type="range" id="regPolyAnim" min="1" max="6" value="1"></label></div>
+        <div class="card"><h3>Residuallar (xatolar) taqsimoti</h3><div class="sub" id="regResSub">Haqiqiy − bashorat. Nolga yaqin va simmetrik bo'lsa yaxshi.</div><div class="chart" id="regRes"></div></div>
+      </div>
+      <div class="grid g4 mt">
+        <div class="card"><h3>MAE</h3><div class="formula">MAE = (1/n)·Σ|y − ŷ|</div><p class="small">O'rtacha absolyut xato: model o'rtacha necha dollar adashadi.</p></div>
+        <div class="card"><h3>MSE</h3><div class="formula">MSE = (1/n)·Σ(y − ŷ)²</div><p class="small">Kvadrat xato: katta xatolarni ko'proq jazolaydi.</p></div>
+        <div class="card"><h3>RMSE</h3><div class="formula">RMSE = √MSE</div><p class="small">MSE'ning ildizi, o'lchov birligi yana dollar.</p></div>
+        <div class="card"><h3>R²</h3><div class="formula">R² = 1 − SS_res / SS_tot</div><p class="small">Model tushum o'zgarishining necha foizini tushuntiradi (1 = ideal).</p></div>
+      </div>
+      <div class="card mt"><h3>🐍 sklearn (Python) bilan solishtirish</h3><div class="sub">Python skriptida bir xil modellar o'qitilgan (to'liq toza data, test 20%, seed 42)</div><div class="table-wrap" style="max-height:none"><table id="regSk"></table></div></div>
+    </section>
+
+    <!-- ============ CLASSIFICATION ============ -->
+    <section class="page" id="page-classification">
+      <div class="page-head"><div><div class="kicker">5-qadam · Classification</div><h2>Kun turini aniqlash: Low / Medium / High</h2>
+        <p id="clsIntro">Tushum 3 ta teng guruhga bo'linadi (tertillar). Model ob-havoga qarab kun qaysi guruhga tushishini aytadi.</p></div>
+        <button class="btn-primary" id="clsRun">▶ O'qitish</button></div>
+      <div class="card"><div class="row">
+        <label class="ctl">KNN: k <output id="clsKOut">15</output><input type="range" id="clsK" min="1" max="50" value="15"></label>
+        <label class="ctl">Tree max_depth <output id="clsDepthOut">8</output><input type="range" id="clsDepth" min="1" max="20" value="8"></label>
+        <label class="ctl">RF daraxtlar <output id="clsTreesOut">30</output><input type="range" id="clsTrees" min="5" max="100" step="5" value="30"></label>
+        <label class="ctl">Random seed <output id="clsSeedOut">42</output><div class="row"><input type="number" id="clsSeed" value="42" style="width:90px"><button class="btn-sm btn-random" id="clsSeedRnd">🎲</button></div></label>
+      </div></div>
+      <div class="grid g3 mt" id="clsCards"></div>
+      <div class="grid g2 mt">
+        <div class="card"><div class="row between"><h3>Confusion Matrix</h3><div class="seg" id="clsCmSeg"></div></div>
+          <div class="sub">Qator: haqiqiy sinf, ustun: bashorat. Diagonal = to'g'ri javoblar.</div><div class="cm" id="clsCm"></div><div class="small mt" id="clsCmExplain"></div></div>
+        <div class="card"><h3>Accuracy · Precision · Recall · F1</h3><div class="chart" id="clsBars"></div></div>
+        <div class="card"><h3>KNN: k qiymati va aniqlik</h3><div class="sub">Kichik k: overfit (shovqinga sezgir). Katta k: underfit.</div><div class="chart" id="clsKChart"></div></div>
+        <div class="card"><h3>Feature importance</h3><div class="sub">Qaysi ustun qaror qabul qilishda eng muhim</div><div class="chart" id="clsImp"></div></div>
+        <div class="card span2"><h3>🌳 Decision Tree (birinchi 3 daraja)</h3><div class="sub" id="clsTreeSub"></div><div class="tree" id="clsTree"></div></div>
+      </div>
+      <div class="grid g4 mt">
+        <div class="card"><h3>Accuracy</h3><div class="formula">(TP+TN) / Hammasi</div><p class="small">To'g'ri javoblar ulushi.</p></div>
+        <div class="card"><h3>Precision</h3><div class="formula">TP / (TP+FP)</div><p class="small">“High” degan kunlarning qanchasi rostdan High.</p></div>
+        <div class="card"><h3>Recall</h3><div class="formula">TP / (TP+FN)</div><p class="small">Haqiqiy High kunlarning qanchasini topa oldi.</p></div>
+        <div class="card"><h3>F1-Score</h3><div class="formula">2·P·R / (P+R)</div><p class="small">Precision va Recall'ning garmonik o'rtachasi.</p></div>
+      </div>
+      <div class="card mt"><h3>🐍 sklearn (Python) bilan solishtirish</h3><div class="table-wrap" style="max-height:none"><table id="clsSk"></table></div></div>
+    </section>
+
+    <!-- ============ CV ============ -->
+    <section class="page" id="page-cv">
+      <div class="page-head"><div><div class="kicker">6-qadam</div><h2>Cross-Validation (K-Fold)</h2>
+        <p>Data K bo'lakka bo'linadi. Har safar bitta bo'lak test (🟥), qolganlari train (🟦) bo'ladi. K ta natijaning o'rtachasi bitta train/test bo'linishidan ishonchliroq.</p></div>
+        <button class="btn-primary" id="cvRun">▶ Boshlash</button></div>
+      <div class="card"><div class="row">
+        <label class="ctl">Model<select id="cvModel">
+          <option value="cls|Decision Tree">Decision Tree (Classifier) · Accuracy</option>
+          <option value="cls|KNN">KNN (Classifier) · Accuracy</option>
+          <option value="cls|Random Forest">Random Forest (Classifier) · Accuracy</option>
+          <option value="reg|Linear Regression">Linear Regression · RMSE</option>
+          <option value="reg|Polynomial Regression">Polynomial Regression · RMSE</option>
+          <option value="reg|KNN">KNN (Regressor) · RMSE</option></select></label>
+        <label class="ctl">K (fold soni) <output id="cvKOut">5</output><input type="range" id="cvK" min="2" max="10" value="5"></label>
+        <label class="ctl">Sample hajmi <output id="cvSampleOut">6000</output><input type="range" id="cvSample" min="1000" max="19000" step="500" value="6000"></label>
+        <label class="ctl">Random seed <output id="cvSeedOut">42</output><div class="row"><input type="number" id="cvSeed" value="42" style="width:90px"><button class="btn-sm btn-random" id="cvSeedRnd">🎲</button></div></label>
+      </div></div>
+      <div class="grid g2 mt">
+        <div class="card"><h3>Fold'lar jarayoni</h3><div class="folds" id="cvFolds"></div></div>
+        <div class="card"><h3>Natija</h3><div class="chart" id="cvChart"></div><div class="row mt" id="cvSummary"></div></div>
+      </div>
+      <div class="card mt"><h3>🐍 sklearn: 5-fold natijalari</h3><div class="table-wrap" style="max-height:none"><table id="cvSk"></table></div></div>
+    </section>
+
+    <!-- ============ TUNING ============ -->
+    <section class="page" id="page-tuning">
+      <div class="page-head"><div><div class="kicker">7-qadam · Hyperparameter tuning</div><h2>GridSearchCV va RandomizedSearchCV</h2>
+        <p>Decision Tree uchun eng yaxshi <code>max_depth</code> va <code>min_samples_leaf</code> qidiriladi. Grid hamma kombinatsiyani sinaydi, Random esa tasodifiy bir nechtasini. Tezlik va natijani solishtiring.</p></div>
+        <div class="row"><button class="btn-primary" id="tuneRun">▶ Ikkalasini ishga tushirish</button></div></div>
+      <div class="card"><div class="row">
+        <label class="ctl">Random n_iter <output id="tuneIterOut">10</output><input type="range" id="tuneIter" min="3" max="30" value="10"></label>
+        <label class="ctl">CV fold <output id="tuneFoldsOut">5</output><input type="range" id="tuneFolds" min="2" max="10" value="5"></label>
+        <label class="ctl">Sample hajmi <output id="tuneSampleOut">5000</output><input type="range" id="tuneSample" min="1000" max="19000" step="500" value="5000"></label>
+        <label class="ctl">Random seed <output id="tuneSeedOut">42</output><div class="row"><input type="number" id="tuneSeed" value="42" style="width:90px"><button class="btn-sm btn-random" id="tuneSeedRnd">🎲</button></div></label>
+      </div></div>
+      <div class="grid g2 mt">
+        <div class="card"><h3>🔲 GridSearchCV</h3><div class="sub" id="gridSub">6 × 6 = 36 kombinatsiya</div><div class="hp-grid" id="gridMap"></div><div class="bar"><i id="gridBar"></i></div><div class="metric-row" id="gridStats"></div></div>
+        <div class="card"><h3>🎲 RandomizedSearchCV</h3><div class="sub" id="randSub">Tasodifiy 10 ta kombinatsiya</div><div class="hp-grid" id="randMap"></div><div class="bar"><i id="randBar"></i></div><div class="metric-row" id="randStats"></div></div>
+        <div class="card span2"><h3>Taqqoslash</h3><div class="chart" id="tuneChart"></div></div>
+      </div>
+      <div class="card mt"><h3>🐍 sklearn natijasi</h3><div class="table-wrap" style="max-height:none"><table id="tuneSk"></table></div></div>
+    </section>
+
+    <!-- ============ LEADERBOARD ============ -->
+    <section class="page" id="page-leaderboard">
+      <div class="page-head"><div><div class="kicker">8-qadam</div><h2>Natijalar jadvali</h2>
+        <p>Brauzerda o'qitilgan oxirgi natijalar. Avval Regression va Classification bo'limlarida “O'qitish” tugmasini bosing.</p></div>
+        <button class="btn-primary" id="lbRun">▶ Hammasini o'qitish</button></div>
+      <div class="grid g2">
+        <div class="card"><h3>📈 Regression reytingi</h3><div class="table-wrap" style="max-height:none"><table id="lbReg"></table></div><div class="chart sm mt" id="lbRegChart"></div></div>
+        <div class="card"><h3>🎯 Classification reytingi</h3><div class="table-wrap" style="max-height:none"><table id="lbCls"></table></div><div class="chart sm mt" id="lbClsChart"></div></div>
+      </div>
+      <div class="card mt"><h3>📝 Xulosa</h3><div id="lbSummary" class="muted">Modellar hali o'qitilmagan.</div></div>
+    </section>
+
+    <!-- ============ PREDICT ============ -->
+    <section class="page" id="page-predict">
+      <div class="page-head"><div><div class="kicker">9-qadam</div><h2>Bashorat qilish</h2>
+        <p>Ertangi ob-havoni kiriting. Har bir model tushumni va kun turini bashorat qiladi.</p></div>
+        <button class="btn-random" id="predRnd">🎲 Random ob-havo</button></div>
+      <div class="grid g2">
+        <div class="card">
+          <label class="ctl">🌡 Harorat (°C) <output id="pTOut">30</output><input type="range" id="pT" min="-5" max="45" step="0.5" value="30"></label>
+          <label class="ctl mt">💧 Namlik (%) <output id="pHOut">60</output><input type="range" id="pH" min="20" max="100" value="60"></label>
+          <label class="ctl mt">🌧 Yomg'ir<select id="pR"></select></label>
+          <label class="ctl mt">📅 Kun<select id="pW"><option value="0">Ish kuni</option><option value="1">Dam olish kuni</option></select></label>
+          <div class="mt" style="text-align:center"><div class="muted small">O'rtacha bashorat</div><div class="pred-big" id="pAvg">—</div><div class="scoops" id="pScoops"></div><div id="pLevel"></div></div>
+        </div>
+        <div class="card"><h3>Har bir model</h3><div class="chart" id="pChart"></div><div id="pCls" class="row mt"></div></div>
+        <div class="card"><h3>🌳 Decision Tree qanday qaror qildi?</h3><div id="pPath" class="small"></div></div>
+        <div class="card"><h3>👥 KNN: eng yaqin 5 qo'shni kun</h3><div class="table-wrap" style="max-height:none"><table id="pNb"></table></div></div>
+      </div>
+    </section>
+
+    <!-- ============ GAME ============ -->
+    <section class="page" id="page-game">
+      <div class="page-head"><div><div class="kicker">O'yin</div><h2>🎮 3D Muzqaymoq do'koni</h2>
+        <p>Siz do'kon egasisiz. Har kuni ob-havo o'zgaradi va qancha muzqaymoq tayyorlash kerakligini hal qilasiz. ML maslahatchilar yordam beradi. O'yin davomida datani tozalaysiz, modellarni tanlaysiz va natijalarni o'lchaysiz.</p></div></div>
+      <div class="card game-cta">
+        <div>
+          <div class="grid" style="gap:10px">
+            <div class="mission"><div class="e">🚚</div><div><b>1. Yuk mashinasi: Data Cleaning</b><div class="small muted">Xom datasetdagi haqiqiy NaN, dublikat va outlier qatorlarni topib, axlat qutisiga tashlang.</div></div></div>
+            <div class="mission"><div class="e">🌤</div><div><b>2. Bashorat kuni: Regression</b><div class="small muted">Ob-havoga qarab muzqaymoq miqdorini taxmin qiling. Xatoingiz MAE va RMSE bilan o'lchanadi.</div></div></div>
+            <div class="mission"><div class="e">🤖</div><div><b>3. Maslahatchilar: Modellar</b><div class="small muted">Linear, Poly, KNN, Tree va Forest robotlari bashorat beradi. Kimga ishonasiz?</div></div></div>
+            <div class="mission"><div class="e">🎯</div><div><b>4. Navbat: Classification</b><div class="small muted">Kunni Low, Medium yoki High deb belgilang. Confusion Matrix 3D javonda to'lib boradi.</div></div></div>
+            <div class="mission"><div class="e">🎛</div><div><b>5. Sozlash mashinasi: Grid / Random Search</b><div class="small muted">Tutqichlarni burab, eng yaxshi giperparametrlarni toping.</div></div></div>
+          </div>
+        </div>
+        <div style="text-align:center">
+          <div style="font-size:120px;line-height:1">🏪</div>
+          <a class="btn btn-primary" href="game.html" style="font-size:1.1rem;padding:14px 26px">▶ O'yinni boshlash</a>
+          <p class="small muted mt">Kompyuterda yaxshiroq ishlaydi (WebGL)</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="js/ml.js"></script>
+<script src="js/store.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/app.js"></script>
+<script src="js/models.js"></script>
+</body>
+</html>
