@@ -1,6 +1,7 @@
 /* 🏪 Muzqaymoq Do'koni 3D — Ice Cream Sales dataseti asosidagi ML o'yini (Three.js) */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { sfx } from './sound.js';
 
 const $ = (s) => document.querySelector(s);
 const fmt = (v, d = 0) => Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/,/g, ' ');
@@ -124,6 +125,7 @@ function applyWeather(d) {
   rainMat.color.set(snowing ? 0xffffff : 0x7fa8d8); rainMat.size = snowing ? 0.35 : 0.18; rainSpeed = snowing ? 0.08 : 0.5 + rc * 0.12;
   rain.geometry.setDrawRange(0, [0, 900, 1800, 2900, 4000][rc]);
   setThermo(t); weekendBanner.visible = !!d.Is_Weekend;
+  sfx.weather(rc, t); if (d.Is_Weekend) sfx.party();
   const w = $('#weather'); w.style.display = 'block';
   w.innerHTML = `<div class="big">${t > 28 ? '☀️' : t < 5 ? '🥶' : rc ? '🌧' : '🌤'} ${fmt(t, 1)}°C</div><div><span>💧 Namlik</span><span>${fmt(d.Humidity)}%</span></div><div><span>🌧 Yomg'ir</span><span>${RAIN_UZ[d.Rainfall_Intensity]}</span></div><div><span>📅 Kun</span><span>${d.Is_Weekend ? 'Dam olish 🎉' : 'Ish kuni'}</span></div>`;
   gsap.from(w, { y: -10, opacity: 0, duration: 0.4 });
@@ -144,7 +146,7 @@ REG.forEach((m, i) => {
   g.visible = false; g.userData = { head, bubble, model: m };
   robots[m] = g;
 });
-function showRobots(v) { Object.values(robots).forEach((r, i) => { r.visible = v; if (v) gsap.from(r.position, { y: -3, duration: 0.6, delay: i * 0.1, ease: 'back.out(2)' }); }); }
+function showRobots(v) { if (v) sfx.robotsAppear(); Object.values(robots).forEach((r, i) => { r.visible = v; if (v) gsap.from(r.position, { y: -3, duration: 0.6, delay: i * 0.1, ease: 'back.out(2)' }); }); }
 
 // --- customers ---
 const people = [];
@@ -188,6 +190,7 @@ const shelfTitle = sprite(['CONFUSION MATRIX'], { bg: '#6b4433', fg: '#fff', fon
 function addScoop(i, j) {
   const cell = cmCells[i * 3 + j]; const n = cell.n++;
   const s = mesh(new THREE.SphereGeometry(0.32, 10, 8), M(i === j ? 0x2aa784 : 0xe2527f), cell.pad.position.x + ((n % 3) - 1) * 0.6, 6, cell.pad.position.z + (Math.floor(n / 3) % 3 - 1) * 0.6, shelf);
+  sfx.plop(i === j);
   gsap.to(s.position, { y: 0.7 + Math.floor(n / 9) * 0.6, duration: 0.8, ease: 'bounce.out' });
 }
 
@@ -224,6 +227,7 @@ renderer.setAnimationLoop(() => {
   controls.update(); renderer.render(scene, camera);
 });
 function camTo(pos, target, dur = 1.6) {
+  sfx.camera();
   return new Promise((r) => { gsap.to(camera.position, { ...pos, duration: dur, ease: 'power2.inOut' }); gsap.to(controls.target, { ...target, duration: dur, ease: 'power2.inOut', onComplete: r }); });
 }
 
@@ -231,6 +235,7 @@ function camTo(pos, target, dur = 1.6) {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 function hud(mission, day) { $('#hudMission').textContent = mission; const d = $('#hudDay'); d.style.display = day ? '' : 'none'; d.textContent = day || ''; }
 function addCoins(n, at) {
+  if (n > 0) sfx.coin(); else if (n < 0) sfx.loss();
   const el = $('#hudCoins'); const o = { v: G.coins }; G.coins += n; gsap.to(o, { v: G.coins, duration: 0.8, onUpdate: () => (el.textContent = fmt(o.v)) });
   if (at) floatText((n >= 0 ? '+' : '') + fmt(n) + ' 🪙', at, n >= 0 ? '#ffd166' : '#ff6b6b');
 }
@@ -245,10 +250,12 @@ function panel(html, buttons = [], layout = '') {
   const p = $('#panel'); p.style.display = 'block';
   p.innerHTML = html + (buttons.length ? `<div class="btns ${layout}">${buttons.map((b, i) => `<button class="${b.cls || ''}" data-i="${i}">${b.label}</button>`).join('')}</div>` : '');
   gsap.fromTo(p, { x: 30, opacity: 0 }, { x: 0, opacity: 1, duration: 0.35 });
-  return new Promise((res) => { p.querySelectorAll('.btns button').forEach((b) => (b.onclick = () => res(buttons[+b.dataset.i].value))); });
+  return new Promise((res) => { p.querySelectorAll('.btns button').forEach((b) => (b.onclick = () => { sfx.click(); res(buttons[+b.dataset.i].value); })); });
 }
 const hidePanel = () => ($('#panel').style.display = 'none');
-$('#soundBtn').onclick = () => { const dark = getComputedStyle(document.documentElement).colorScheme === 'dark'; document.documentElement.dataset.theme = dark ? 'light' : 'dark'; };
+$('#soundBtn').onclick = () => { sfx.theme(); const dark = getComputedStyle(document.documentElement).colorScheme === 'dark'; document.documentElement.dataset.theme = dark ? 'light' : 'dark'; };
+const muteBtn = document.createElement('button'); muteBtn.className = 'pill'; muteBtn.style.cursor = 'pointer'; muteBtn.title = "Ovozni o'chirish / yoqish"; muteBtn.textContent = sfx.muted ? '🔇' : '🔊'; $('#soundBtn').before(muteBtn);
+muteBtn.onclick = () => { muteBtn.textContent = sfx.toggleMute() ? '🔇' : '🔊'; if (!sfx.muted) sfx.click(); };
 
 // ======================= Data =======================
 function parseCSV(text) { const L = text.replace(/\r/g, '').trim().split('\n'); const h = L[0].split(','); return L.slice(1).map((l) => { const v = l.split(','); const o = {}; h.forEach((k, i) => (o[k] = v[i] ?? '')); return o; }); }
@@ -281,6 +288,7 @@ async function boot() {
   gsap.from('#menu', { opacity: 0, y: 10 });
 }
 async function startGame(list) {
+  sfx.start();
   gsap.to('#start', { opacity: 0, duration: 0.5, onComplete: () => ($('#start').style.display = 'none') });
   await camTo({ x: 0, y: 12, z: 26 }, { x: 0, y: 2, z: 0 }, 2);
   for (const m of list) await m();
@@ -317,11 +325,13 @@ async function m1() {
   crates.forEach((c) => scene.remove(c)); crates = [];
   seq.forEach((_, i) => { const c = mesh(crateGeo, M(0xb07a4f), 0, 0, 0, truck); c.position.set(-2.4 + (i % 5) * 1.05, 4 + Math.floor(i / 5) * 1.05, 0); crates.push(c); });
   truck.position.x = -40; truck.visible = true;
+  sfx.truck(2.5, true);
   await new Promise((r) => gsap.to(truck.position, { x: 6, duration: 2.5, ease: 'power2.out', onComplete: r }));
   let correct = 0; const history = [];
   for (let k = 0; k < seq.length; k++) {
     const [ri, type] = seq[k], row = G.rawRows[ri], crate = crates[k];
     const wp = new THREE.Vector3(); crate.getWorldPosition(wp); truck.remove(crate); scene.add(crate); crate.position.copy(wp);
+    sfx.crateLift();
     await new Promise((r) => gsap.to(crate.position, { x: -8, y: 1.2, z: 6.5, duration: 0.8, ease: 'power2.inOut', onComplete: r }));
     gsap.to(crate.rotation, { y: Math.PI * 2, duration: 0.8 });
     const cell = (c) => { const v = row[c]; const bad = v === '' || (c === 'Rainfall_Intensity' && /mm$/.test(v)) || (c === 'Temperature' && v !== '' && (+v > 45 || +v < -5)) || (c === 'Sales_Revenue' && v !== '' && +v > G.fence); return `<span>${c}</span><span>${v === '' ? '<i class="muted">(bo\'sh)</i>' : /^-?\d+\.\d{3,}$/.test(v) ? (+v).toFixed(2) : v}</span>`; };
@@ -330,13 +340,17 @@ async function m1() {
       Object.entries(TYPE).map(([k2, v]) => ({ label: v.label, value: k2, cls: k2 === 'clean' ? 'btn-mint' : '' })), 'two');
     const ok = ans === type;
     const target = bins[TYPE[type].bin].position;
+    sfx.whoosh();
     await new Promise((r) => gsap.to(crate.position, { x: target.x, y: 2.2, z: target.z, duration: 0.7, ease: 'power1.inOut', onComplete: r }));
+    sfx[{ store: 'binStore', trash: 'binTrash', fix: 'binFix' }[TYPE[type].bin]]();
+    setTimeout(() => (ok ? sfx.correct() : sfx.wrong()), 450);
     gsap.to(crate.position, { y: 0.9, duration: 0.3 }); gsap.to(crate.scale, { x: 0.6, y: 0.6, z: 0.6, duration: 0.3 });
     if (type === 'mm') { crate.material = M(0x2aa784); gsap.to(crate.position, { x: bins.store.position.x, delay: 0.5, duration: 0.6 }); }
     if (ok) { correct++; addCoins(10, crate.position); addScore(10); }
     history.push(`${['Temperature', 'Sales_Revenue'].map((c) => (row[c] === '' ? 'NaN' : (+row[c]).toFixed(1))).join(' · ')} · ${row.Rainfall_Intensity || 'NaN'}`);
     await panel(`<h2>${ok ? '✅ To\'g\'ri!' : '❌ Noto\'g\'ri'}</h2><p>Javob: <b>${TYPE[type].label}</b></p><p class="small">${TYPE[type].why}</p>`, [{ label: k < seq.length - 1 ? 'Keyingi quti →' : 'Natija', value: 1, cls: 'btn-primary' }]);
   }
+  sfx.truck(2, false);
   gsap.to(truck.position, { x: 40, duration: 2, ease: 'power2.in' });
   const st = G.report.steps;
   await panel(`<h2>🧹 Tozalash tugadi: ${correct}/${seq.length}</h2><p>Butun datasetda shu ishni Python bajardi:</p><table class="mini"><tr><td>👯 Dublikatlar</td><td class="num"><b>${st[2].removed}</b></td></tr><tr><td>🕳 NaN qatorlar</td><td class="num"><b>${st[3].removed}</b></td></tr><tr><td>📈 Outlierlar</td><td class="num"><b>${st[4].temp_removed + st[4].sales_removed}</b></td></tr><tr><td>🔤 Tuzatilgan "mm"</td><td class="num"><b>${st[1].fixed}</b></td></tr><tr><td><b>Natija</b></td><td class="num"><b>${fmt(G.report.raw_rows)} → ${fmt(G.report.clean_rows)}</b></td></tr></table><p class="small mt">Toza data bo'lmasa, modellar xato o'rganadi: “Garbage in, garbage out”.</p>`, [{ label: 'Keyingi missiya →', value: 1, cls: 'btn-primary' }]);
@@ -346,6 +360,7 @@ async function m1() {
 
 // ======================= Day simulation =======================
 async function runDay(d, prepared) {
+  sfx.doorbell();
   const demand = cones(d.Sales_Revenue);
   let stock = prepared, sold = 0;
   setStockVisual(prepared / 700);
@@ -364,14 +379,15 @@ async function runDay(d, prepared) {
       const want = Math.round(per * (i + 1)) - Math.round(per * i);
       const got = Math.min(want, stock); stock -= got; sold += got;
       setStockVisual(stock / 700); setSprite(stockLabel, ['Zaxira: ' + fmt(stock)], { font: 56, bg: stock ? '#fff6ea' : '#ffd0d0' });
-      if (got > 0) { p.userData.cone.visible = true; floatText('+$' + fmt(got * PRICE), p.position.clone().add(new THREE.Vector3(0, 2.4, 0)), '#ffd166'); }
-      if (got < want) { p.userData.mark.visible = true; gsap.fromTo(p.userData.mark.scale, { x: 0.1, y: 0.1 }, { x: 0.9, y: 0.9, duration: 0.4, ease: 'back.out(3)' }); }
+      if (got > 0) { sfx.sale(); p.userData.cone.visible = true; floatText('+$' + fmt(got * PRICE), p.position.clone().add(new THREE.Vector3(0, 2.4, 0)), '#ffd166'); }
+      if (got < want) { sfx.sad(); p.userData.mark.visible = true; gsap.fromTo(p.userData.mark.scale, { x: 0.1, y: 0.1 }, { x: 0.9, y: 0.9, duration: 0.4, ease: 'back.out(3)' }); }
       await wait(350);
       await new Promise((r) => walkTo(p, fromLeft ? 26 : -26, 12, 1.8).eventCallback('onComplete', r));
       p.visible = false; p.userData.walking = false;
     }));
   }
   await Promise.all(jobs);
+  sfx.dayEnd();
   const profit = sold * PRICE - prepared * COST, best = demand * (PRICE - COST);
   return { demand, sold, profit, best, lost: Math.max(0, demand - prepared), waste: Math.max(0, prepared - demand) };
 }
@@ -413,7 +429,7 @@ async function m3() {
   for (let k = 0; k < 4; k++) {
     const d = nextDay(); hud('🤖 3-missiya: Maslahatchilar', `📅 Kun ${k + 1}/4`); applyWeather(d);
     const pred = await predictDay(d);
-    REG.forEach((m, i) => { const b = robots[m].userData.bubble; b.visible = true; setSprite(b, [fmt(cones(pred.reg[m])) + ' 🍦'], { font: 58, bg: '#ffffff', border: '#' + ROBOT[m].color.toString(16).padStart(6, '0') }); gsap.fromTo(b.scale, { x: 0.1, y: 0.03 }, { x: 2.6, y: 2.6 * 160 / 512, duration: 0.5, delay: i * 0.15, ease: 'back.out(2)' }); });
+    REG.forEach((m, i) => { setTimeout(() => sfx.robotBeep(i), i * 150); const b = robots[m].userData.bubble; b.visible = true; setSprite(b, [fmt(cones(pred.reg[m])) + ' 🍦'], { font: 58, bg: '#ffffff', border: '#' + ROBOT[m].color.toString(16).padStart(6, '0') }); gsap.fromTo(b.scale, { x: 0.1, y: 0.03 }, { x: 2.6, y: 2.6 * 160 / 512, duration: 0.5, delay: i * 0.15, ease: 'back.out(2)' }); });
     const nb = pred.neighbors ? pred.neighbors.map((n) => `${fmt(n.x[0], 0)}°C→$${fmt(n.y)}`).join(', ') : '';
     const path = pred.path ? pred.path.slice(0, 3).map((s) => `${['Temp', 'Humid', 'Weekend', 'Rain'][s.f]} ${s.left ? '≤' : '>'} ${fmt(s.t, 1)}`).join(' → ') : '';
     const scoreTxt = (m) => (robotErr[m].length ? ` <span class="muted small">MAE $${fmt(mae(robotErr[m]))}</span>` : '');
@@ -421,7 +437,7 @@ async function m3() {
       [...REG.map((m) => ({ label: `${ROBOT[m].emoji} ${ROBOT[m].name}: ${fmt(cones(pred.reg[m]))}${scoreTxt(m)}`, value: m })), { label: '🧑 O\'zim kiritaman', value: 'me', cls: 'btn-mint' }], 'robot-pick');
     let prepared;
     if (choice === 'me') { const p = panel(`<h2>🧑 O'z bashoratingiz</h2>${dayCard(d)}<label class="ctl mt">🍦 Soni <output id="gOut">200</output><input type="range" id="gIn" min="20" max="700" step="5" value="200"></label>`, [{ label: '☀️ Boshlash', value: 1, cls: 'btn-primary' }]); $('#gIn').oninput = () => ($('#gOut').textContent = $('#gIn').value); await p; prepared = +$('#gIn').value; }
-    else { prepared = cones(pred.reg[choice]); gsap.fromTo(robots[choice].scale, { y: 1 }, { y: 1.25, yoyo: true, repeat: 3, duration: 0.15 }); }
+    else { sfx.robotSelect(); prepared = cones(pred.reg[choice]); gsap.fromTo(robots[choice].scale, { y: 1 }, { y: 1.25, yoyo: true, repeat: 3, duration: 0.15 }); }
     hidePanel();
     const res = await runDay(d, prepared);
     REG.forEach((m) => robotErr[m].push(pred.reg[m] - d.Sales_Revenue)); mine.push((prepared - res.demand) * PRICE);
@@ -451,7 +467,7 @@ async function m4() {
     const ans = await panel(`<h2>📅 Kun ${k + 1}/9</h2>${dayCard(d)}<p class="mt">Bugun qanday kun bo'ladi?</p>`, LEVELS.map((l) => ({ label: l === 'Low' ? '🔵 Low' : l === 'Medium' ? '🟡 Medium' : '🔴 High', value: l })), 'three');
     T.push(truth); P.push(ans); RF.push(pred.cls['Random Forest']);
     addScoop(LEVELS.indexOf(truth), LEVELS.indexOf(ans));
-    const ok = ans === truth; if (ok) { addCoins(15, new THREE.Vector3(11, 3, 1)); addScore(15); }
+    const ok = ans === truth; setTimeout(() => (ok ? sfx.correct() : sfx.wrong()), 900); if (ok) { addCoins(15, new THREE.Vector3(11, 3, 1)); addScore(15); }
     await panel(`<h2>${ok ? '✅ To\'g\'ri!' : '❌ Xato'}</h2><p>Haqiqiy: <span class="level-pill level-${truth}">${truth}</span> ($${fmt(d.Sales_Revenue)}) · Siz: <span class="level-pill level-${ans}">${ans}</span> · 🌲 RF: <span class="level-pill level-${RF.at(-1)}">${RF.at(-1)}</span></p>`, [{ label: k < 8 ? 'Keyingi kun →' : 'Natija', value: 1, cls: 'btn-primary' }]);
   }
   const me = clsMetrics(T, P), rf = clsMetrics(T, RF);
@@ -472,14 +488,15 @@ async function m5() {
     const best = tries.length ? tries.reduce((a, b) => (b.score > a.score ? b : a)) : null;
     const p = panel(`<h2>🔧 Urinish ${k + 1}/6</h2><label class="ctl">max_depth <output id="dOut">5</output><input type="range" id="dIn" min="1" max="15" value="5"></label><label class="ctl mt">min_samples_leaf <output id="lOut">10</output><input type="range" id="lIn" min="1" max="50" value="10"></label>
       ${tries.length ? `<table class="mini mt"><tr><th>depth</th><th>leaf</th><th class="num">CV acc</th></tr>${tries.map((t) => `<tr class="${t === best ? 'best' : ''}"><td>${t.d}</td><td>${t.l}</td><td class="num">${fmt(t.score * 100, 2)}%</td></tr>`).join('')}</table>` : ''}`, [{ label: '🔧 Sinash (3-fold CV)', value: 1, cls: 'btn-primary' }]);
-    const upd = () => { $('#dOut').textContent = $('#dIn').value; $('#lOut').textContent = $('#lIn').value; gsap.to(dials[0].rotation, { y: (+$('#dIn').value / 15) * Math.PI * 1.6, duration: 0.3 }); gsap.to(dials[1].rotation, { y: (+$('#lIn').value / 50) * Math.PI * 1.6, duration: 0.3 }); machineScreen(['READY_', `max_depth  = ${$('#dIn').value}`, `min_leaf   = ${$('#lIn').value}`]); };
+    let prevD = null, prevL = null;
+    const upd = () => { const nd = +$('#dIn').value, nl = +$('#lIn').value; if (prevD !== null) sfx.dial(Math.abs(nd - prevD) + Math.abs(nl - prevL)); prevD = nd; prevL = nl; $('#dOut').textContent = $('#dIn').value; $('#lOut').textContent = $('#lIn').value; gsap.to(dials[0].rotation, { y: (+$('#dIn').value / 15) * Math.PI * 1.6, duration: 0.3 }); gsap.to(dials[1].rotation, { y: (+$('#lIn').value / 50) * Math.PI * 1.6, duration: 0.3 }); machineScreen(['READY_', `max_depth  = ${$('#dIn').value}`, `min_leaf   = ${$('#lIn').value}`]); };
     $('#dIn').oninput = upd; $('#lIn').oninput = upd; upd();
     await p; const dv = +$('#dIn').value, lv = +$('#lIn').value;
     $('#panel').querySelector('.btns button').disabled = true;
-    machine.userData.busy = true;
+    machine.userData.busy = true; sfx.humStart();
     const scores = [];
-    const res = await run('cv', { rows: G.train, task: 'cls', model: 'Decision Tree', k: 3, sample: 3000, seed: 5, params: { depth: dv, leaf: lv } }, (d) => { if (d.status === 'fold-done') { scores.push(d.score); machineScreen([`depth=${dv} leaf=${lv}`, ...scores.map((s, i) => `fold ${i + 1}: ${(s * 100).toFixed(2)}%`)]); } });
-    machine.userData.busy = false; lamps.forEach((l) => l.material.color.setHex(0x7CFFB2));
+    const res = await run('cv', { rows: G.train, task: 'cls', model: 'Decision Tree', k: 3, sample: 3000, seed: 5, params: { depth: dv, leaf: lv } }, (d) => { if (d.status === 'fold-done') { sfx.blip(); scores.push(d.score); machineScreen([`depth=${dv} leaf=${lv}`, ...scores.map((s, i) => `fold ${i + 1}: ${(s * 100).toFixed(2)}%`)]); } });
+    sfx.humStop(); sfx.machineDone(); machine.userData.busy = false; lamps.forEach((l) => l.material.color.setHex(0x7CFFB2));
     machineScreen([`depth=${dv} leaf=${lv}`, `CV acc = ${(res.mean * 100).toFixed(2)}%`, `± ${(res.std * 100).toFixed(2)}`]);
     tries.push({ d: dv, l: lv, score: res.mean });
     floatText(fmt(res.mean * 100, 1) + '%', new THREE.Vector3(-14, 5, -2), '#7CFFB2');
@@ -487,20 +504,21 @@ async function m5() {
   }
   const mine = tries.reduce((a, b) => (b.score > a.score ? b : a));
   await panel(`<h2>🤖 Endi mashina navbati</h2><p>Sizning eng yaxshingiz: depth=${mine.d}, leaf=${mine.l} → <b>${fmt(mine.score * 100, 2)}%</b> (6 ta urinish)</p>`, [{ label: '▶ GridSearch + RandomizedSearch', value: 1, cls: 'btn-primary' }]);
-  machine.userData.busy = true;
+  machine.userData.busy = true; sfx.humStart();
   const res = await run('search', { rows: G.train, sample: 3000, folds: 3, nIter: 6, seed: 5, depths: [2, 4, 6, 8, 10, 12], leaves: [1, 5, 10, 20, 35, 50] }, (d) => {
-    machineScreen([d.kind === 'grid' ? 'GRID SEARCH' : 'RANDOM SEARCH', `${d.i + 1}/${d.total}: d=${d.params.max_depth} l=${d.params.min_samples_leaf}`, `score ${(d.score * 100).toFixed(2)}%`, `best  ${(d.best.score * 100).toFixed(2)}%`], d.kind === 'grid' ? '#7CFFB2' : '#ffd166');
+    sfx.tick(d.kind); machineScreen([d.kind === 'grid' ? 'GRID SEARCH' : 'RANDOM SEARCH', `${d.i + 1}/${d.total}: d=${d.params.max_depth} l=${d.params.min_samples_leaf}`, `score ${(d.score * 100).toFixed(2)}%`, `best  ${(d.best.score * 100).toFixed(2)}%`], d.kind === 'grid' ? '#7CFFB2' : '#ffd166');
   });
-  machine.userData.busy = false;
+  sfx.humStop(); sfx.machineDone(); machine.userData.busy = false;
   const g = res.grid, r = res.random;
   const win = mine.score >= g.best.score - 0.005;
-  if (win) { addCoins(100, new THREE.Vector3(-14, 5, -2)); addScore(100); }
+  if (win) { sfx.win(); addCoins(100, new THREE.Vector3(-14, 5, -2)); addScore(100); } else sfx.wrong();
   await panel(`<h2>${win ? '🏆 Siz GridSearch darajasidasiz!' : '🤖 Mashina yutdi'}</h2><table class="mini"><tr><th></th><th>depth / leaf</th><th class="num">CV acc</th><th class="num">Sinovlar</th></tr><tr><td>🧑 Siz</td><td>${mine.d} / ${mine.l}</td><td class="num">${fmt(mine.score * 100, 2)}%</td><td class="num">6</td></tr><tr><td>🔲 Grid</td><td>${g.best.max_depth} / ${g.best.min_samples_leaf}</td><td class="num">${fmt(g.best.score * 100, 2)}%</td><td class="num">${g.table.length}</td></tr><tr><td>🎲 Random</td><td>${r.best.max_depth} / ${r.best.min_samples_leaf}</td><td class="num">${fmt(r.best.score * 100, 2)}%</td><td class="num">${r.table.length}</td></tr></table><p class="small mt"><b>GridSearch</b> hamma ${g.table.length} kombinatsiyani sinaydi: ishonchli, lekin sekin (${fmt(g.seconds, 2)} s). <b>RandomizedSearch</b> faqat ${r.table.length} tasini sinaydi (${fmt(r.seconds, 2)} s) va ko'pincha deyarli shunday natija beradi.</p>`, [{ label: 'Yakunlash →', value: 1, cls: 'btn-primary' }]);
   machine.visible = false;
 }
 
 // ======================= Finale =======================
 async function finale() {
+  sfx.ambientOff(); setTimeout(() => { sfx.fanfare(); sfx.confetti(); }, 1800);
   hud('🏁 O\'yin tugadi');
   await camTo({ x: 0, y: 6, z: 18 }, { x: 0, y: 4, z: 0 }, 2);
   const stars = G.score > 900 ? 3 : G.score > 450 ? 2 : 1;
